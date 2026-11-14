@@ -714,18 +714,71 @@ def run_records_for(db, rid):
                         WHERE rr.run_id = ?""", (rid,))
 
 
+# What earned it, as the Rounds table groups it. Anything not named here --
+# a Tarot that pays out, a tag, a change nothing could be traced to -- is
+# "other": real money, just not from one of the three places you expect.
+EARNED_FROM = {"hand.play": "hands", "hand.discard": "hands",
+               "round.end": "cashout", "shop.sell": "sold"}
+
+
+def attach_earnings(db, rid, rounds):
+    """Give each round what it earned, in place; return the run's total.
+
+    Money events carry no round, so a round is the window from its own
+    round.start to the next one's -- the same floor attribute_money relies
+    on. That window takes in the shop that follows the round, which is where
+    the shop table files its rows too: what you sold after beating a blind
+    is that round's money.
+
+    Earned is every positive change, so it is not the cash-out alone: a
+    Golden Joker's payout is in the cash-out, but a Business Card, a Hermit
+    or a sold joker is not, and they are most of the money in a long run.
+    Money that arrived before the first blind was started belongs to no
+    round and is counted only in the total.
+    """
+    marks = [(r["seg"], r["start_n"]) for r in rounds]
+    for r in rounds:
+        r["earned"] = 0
+        r["earned_by"] = {}
+    total = 0
+    for m in db.execute("""SELECT seg, n, delta, cause FROM money
+                            WHERE run_id = ? AND delta > 0
+                            ORDER BY seg, n""", (rid,)):
+        total += m["delta"]
+        # The last round to have started at or before this change.
+        at = None
+        for i, mark in enumerate(marks):
+            if mark[1] is None:
+                continue
+            if mark <= (m["seg"], m["n"]):
+                at = i
+            else:
+                break
+        if at is None:
+            continue
+        r = rounds[at]
+        src = EARNED_FROM.get(m["cause"], "other")
+        r["earned"] += m["delta"]
+        r["earned_by"][src] = r["earned_by"].get(src, 0) + m["delta"]
+    return total
+
+
 def api_run(db, q):
     rid = q.get("id")
     if not rid:
         return {"error": "no id"}
     run = rows(db, "SELECT * FROM runs WHERE run_id = ?", (rid,))
+    rounds = rows(db, """SELECT round_seq, seg, start_n, ante, blind_name, is_boss,
+                                endless, required_txt, score_txt, cashout_total,
+                                deck_size, deck_stone, deck_perma_max
+                           FROM rounds WHERE run_id=? ORDER BY round_seq""", (rid,))
+    earned = attach_earnings(db, rid, rounds)
     return {
         "run": run[0] if run else None,
         "segments": rows(db, "SELECT * FROM segments WHERE run_id=? ORDER BY seg", (rid,)),
-        "rounds": rows(db, """SELECT round_seq, ante, blind_name, is_boss, endless,
-                                     required_txt, score_txt, cashout_total, deck_size,
-                                     deck_stone, deck_perma_max
-                                FROM rounds WHERE run_id=? ORDER BY round_seq""", (rid,)),
+        "rounds": rounds,
+        # Every dollar that came in, the rounds' share and the rest.
+        "earned": earned,
         "hands": rows(db, """SELECT round_seq, ante, hand, level, score_txt, oneshot, endless
                                FROM hands WHERE run_id=? ORDER BY seg, n""", (rid,)),
         "jokers": rows(db, """SELECT key, field, MAX(to_ord) o,

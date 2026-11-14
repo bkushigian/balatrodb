@@ -604,6 +604,17 @@ async function refresh() {
 
 }
 
+// Where a round's money came from, as a hover on its Earned cell: the total
+// is the figure, the split is for when it surprises you.
+const EARNED_WORD = [["hands", "hands"], ["cashout", "cash-out"],
+                     ["sold", "sold"], ["other", "other"]];
+const earnedTip = x => {
+  const by = x.earned_by || {};
+  const parts = EARNED_WORD.filter(([k]) => by[k])
+    .map(([k, w]) => `$${fmt(by[k])} ${w}`);
+  return parts.length ? ` title="${esc(parts.join(" · "))}"` : "";
+};
+
 async function openRun(id) {
   history.replaceState(null, "", `#run=${encodeURIComponent(id)}`);
   const d = await fetch("/api/run?id=" + encodeURIComponent(id)).then(r => r.json());
@@ -619,9 +630,10 @@ async function openRun(id) {
       <td class="num">${x.ante ?? "—"}</td><td>${esc(x.blind_name) || "—"}</td>
       <td class="num">${fmtScore(x.required_txt)}</td><td class="num">${fmtScore(x.score_txt)}</td>
       <td class="num">${x.cashout_total !== null ? "$" + x.cashout_total : "—"}</td>
+      <td class="num sc-money"${earnedTip(x)}>${x.earned ? "$" + fmt(x.earned) : "—"}</td>
       <td class="num muted">${x.deck_size ?? "—"}</td>
       <td>${x.endless ? '<span class="chip pixel-pill sm endless">ENDLESS</span>' : ""}</td></tr>
-    <tr class="detail" data-for="${x.round_seq}" hidden><td colspan="8"></td></tr>`).join("");
+    <tr class="detail" data-for="${x.round_seq}" hidden><td colspan="9"></td></tr>`).join("");
   // Every record the run set, laid out rather than hidden behind "+N more".
   const recs = (d.records || []).map(rec => {
     const [, name, what] = RECORD_KIND[rec.kind] || ["sc-other", x => x, ""];
@@ -657,6 +669,7 @@ async function openRun(id) {
       ${mt("Hands", fmt(d.hands_played), "")}
       ${mt("Best score", fmtScore(r.best_hand_txt), "chips")}
       ${mt("Final", r.final_dollars === null ? "—" : "$" + fmt(r.final_dollars), "money")}
+      ${mt("Earned", d.earned ? "$" + fmt(d.earned) : "—", "money")}
       ${mt("Deck size", fmt(r.deck_size), "")}
       ${mt("Shop", shopCell(d.shop), "", true)}
       ${mt("Sessions", fmt(d.segments.length), "")}
@@ -678,9 +691,11 @@ async function openRun(id) {
            ${seenJokers(d.shop_seen)}` : ""}` : ""}
     <h3>Rounds</h3>
     <div class="scroll"><table><thead><tr><th>#</th><th>Ante</th><th>Blind</th>
-      <th class="num">Needed</th><th class="num">Scored</th><th class="num">Cash</th>
+      <th class="num">Needed</th><th class="num">Scored</th>
+      <th class="num" title="The cash-out screen's total for the round">Cash out</th>
+      <th class="num" title="Everything that came in from the start of this round to the start of the next: hands, the cash-out, and what you sold in the shop after it">Earned</th>
       <th class="num">Deck</th><th></th></tr></thead>
-      <tbody>${rounds || '<tr><td colspan="8" class="empty">No rounds.</td></tr>'}</tbody></table></div>
+      <tbody>${rounds || '<tr><td colspan="9" class="empty">No rounds.</td></tr>'}</tbody></table></div>
     <h3>Joker peaks</h3>
     <div class="scroll"><table><thead><tr><th>Joker</th><th>Field</th>
       <th class="num">Peak</th></tr></thead>
