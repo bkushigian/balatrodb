@@ -88,10 +88,27 @@
 
 <div id="tip" role="tooltip" hidden></div>
 <dialog id="detail"><div class="head"><h2 id="dtitle">Run</h2>
-  <button class="x pixel-pill" onclick="detail.close()">Close</button></div>
+  <span class="headbtns">
+    <button class="x pixel-pill" id="sumopen"
+      title="This run on a card, as an image to save or share">Summary</button>
+    <button class="x pixel-pill" onclick="detail.close()">Close</button></span></div>
   <div class="body" id="dbody"></div></dialog>
 
+<!-- The run on a card. Opened over the run dialog, so closing it lands back
+     on the run it was made from. -->
+<dialog id="summary"><div class="head"><h2>Run summary</h2>
+  <span class="headbtns">
+    <button class="x pixel-pill" id="sumcopy">Copy image</button>
+    <button class="x pixel-pill" id="sumsave">Save PNG</button>
+    <button class="x pixel-pill" onclick="summary.close()">Close</button></span></div>
+  <div class="body">
+    <canvas id="sumcanvas" role="img" aria-label="Run summary card"></canvas>
+    <div class="sumhint" id="sumhint"></div>
+    <div class="sumrecs" id="sumrecs"></div>
+  </div></dialog>
+
 <script src="balatro.js"></script>
+<script src="summary.js"></script>
 <script>
 
 
@@ -668,7 +685,9 @@ async function openRun(id) {
     <div class="scroll"><table><thead><tr><th>Joker</th><th>Field</th>
       <th class="num">Peak</th></tr></thead>
       <tbody>${jok || '<tr><td colspan="3" class="empty">No scaling jokers.</td></tr>'}</tbody></table></div>`;
-  $("#detail").showModal();
+  $("#sumopen").onclick = () => openSummary(id);
+  // Reached again when the summary is made from a run already open.
+  if (!$("#detail").open) $("#detail").showModal();
 
   // Expand a round to step through it: every play and discard in order, the
   // cards in each, the running score, and the jokers held at the time.

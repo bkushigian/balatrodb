@@ -126,6 +126,10 @@ apply to every panel at once.
 
 The palette is the game's own, lifted from `G.C` in `globals.lua`.
 
+Open a run and press **Summary** for that run on a card: deck, stake, how far
+it got, best score, money, hands, its final jokers and up to three records of
+your choosing. Save it as a PNG or copy it straight to the clipboard.
+
 The card art comes from `ingest/extract_assets.py`, which the installer runs
 (see [Install](#install-development)). The game is a LÖVE archive
 (`Balatro.exe` on Windows, `Balatro.love` inside the macOS app), so the

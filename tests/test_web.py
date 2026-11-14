@@ -50,6 +50,11 @@ for x in PAGES:
         print(f"  FAIL no <script> block found in {x.name}")
     blocks += b
 
+# Scripts a page loads by src rather than inline, which the regex above
+# never sees.
+for extra in ("summary.js",):
+    blocks.append((ROOT / "ingest/web" / extra).read_text(encoding="utf-8"))
+
 for i, js in enumerate(blocks):
     tmp = os.path.join(tempfile.gettempdir(), f"balatrodb_check_{i}.js")
     pathlib.Path(tmp).write_text(js, encoding="utf-8")

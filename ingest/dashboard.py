@@ -1250,6 +1250,95 @@ def api_live(db, q):
     }
 
 
+# ─── one run, on a card ───────────────────────────────────────────────────
+
+def run_level_records(db, rid):
+    """The whole-run figures this run holds the record for.
+
+    run_records only knows jokers and hands, so "most money" and the other
+    five live nowhere as records -- they are the summary tiles, and a run
+    holds one when no other run has done better. That is what stands now,
+    not what stood when the run was played, which is the one way these
+    differ from the run_records rows they are listed beside.
+    """
+    tmpl = CHASE["run"].format(op="{op}", scope="{scope}",
+                               best_score=top("score_ord", "score_txt"))
+    mine = _best_per(db, tmpl.format(op="=", scope=""), (rid,))
+    rest = _best_per(db, tmpl.format(op="<>", scope=""), (rid,))
+    out = []
+    for subject in RUN_ORDER:
+        cur, rec = mine.get(subject), rest.get(subject)
+        if cur is None or cur[0] is None:
+            continue
+        # Strictly better: reaching ante 8 like every other win is not a
+        # record. The ordering key, so a score past a double still compares.
+        if rec is not None and rec[0] is not None and cur[0] <= rec[0]:
+            continue
+        out.append({"kind": "run", "subject": subject, "contest": "all",
+                    "field": None, "held": None,
+                    "value_txt": str(cur[1]), "value_ord": cur[0],
+                    "prev_txt": None if rec is None else str(rec[1])})
+    return out
+
+
+def api_run_summary(db, q):
+    """Everything the run-summary card draws, in one answer.
+
+    The whole run throughout, like the run dialog: the card is about the
+    run, not about whichever slice the page happens to be filtered to.
+    """
+    rid = q.get("id")
+    if not rid:
+        return {"error": "no id"}
+    run = db.execute("SELECT * FROM runs WHERE run_id = ?", (rid,)).fetchone()
+    if not run:
+        return {"run": None}
+    run = dict(run)
+
+    one_ = lambda sql: db.execute(sql, (rid,)).fetchone()
+    best = one_("""SELECT hand, score_txt FROM hands
+                    WHERE run_id = ? AND score_ord IS NOT NULL
+                    ORDER BY """ + top("score_ord", "score_txt") + " LIMIT 1")
+    # Same reading of "spent" as the live panel: everything that left your
+    # hands, whoever took it.
+    flow = one_("""
+        SELECT COALESCE(SUM(CASE WHEN delta < 0 THEN -delta END), 0) spent,
+               COALESCE(SUM(CASE WHEN delta > 0 THEN delta END), 0) earned,
+               MAX(balance) peak
+          FROM money WHERE run_id = ?""")
+    at = one_("""SELECT seg, n FROM joker_state WHERE run_id = ?
+                  ORDER BY seg DESC, n DESC LIMIT 1""")
+    board = [] if not at else [r["key"] for r in db.execute(
+        """SELECT key FROM joker_state WHERE run_id = ? AND seg = ? AND n = ?
+            ORDER BY pos, card_id""", (rid, at["seg"], at["n"])) if r["key"]]
+
+    # A record set in both contests is one line on a card, not two: keep
+    # whichever reading is larger, which is the whole run's.
+    recs = {}
+    for r in run_records_for(db, rid):
+        k = (r["kind"], r["subject"], r["held"])
+        if k not in recs or (r["value_ord"] or 0) > (recs[k]["value_ord"] or 0):
+            recs[k] = r
+    records = run_level_records(db, rid) + sorted(
+        recs.values(), key=lambda x: (RECORD_ORDER.get(x["kind"], 9),
+                                      -(x["value_ord"] or 0)))
+
+    return {
+        "run": run,
+        "ante": one_("SELECT MAX(ante) FROM rounds WHERE run_id = ?")[0],
+        "rounds_won": one_("""SELECT COUNT(*) FROM rounds WHERE run_id = ?
+                               AND cashout_total IS NOT NULL""")[0],
+        "hands_played": one_("SELECT COUNT(*) FROM hands WHERE run_id = ?")[0],
+        "best_hand": best["score_txt"] if best else None,
+        "best_hand_name": best["hand"] if best else None,
+        "spent": flow["spent"],
+        "earned": flow["earned"],
+        "peak_money": flow["peak"],
+        "board": board,
+        "records": records,
+    }
+
+
 # When this process loaded its own code. Static files are read from disk on
 # every request but the Python is not, so editing the server while it runs
 # leaves a NEW page talking to an OLD API -- and the page fails silently,
@@ -1463,6 +1552,7 @@ ROUTES = {
     "/api/hand_counts": api_hand_counts,
     "/api/metrics": api_metrics,
     "/api/run": api_run,
+    "/api/run_summary": api_run_summary,
 }
 
 
