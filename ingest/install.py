@@ -2,11 +2,14 @@
 
     python ingest/install.py
 
-Does two things:
+Does three things:
 
 1. Links this repo's mod into Balatro's Mods folder, if it is not already.
 2. Writes a launcher script next to the run logs, recording the absolute paths
    to this Python and to dashboard.py.
+3. Extracts the game's card art into ingest/web/assets/ (extract_assets.py).
+   That folder is gitignored, so without this a fresh checkout's dashboard
+   has no images at all -- and nothing about a page of plain text says why.
 
 The second exists because the mod cannot work out where this repo is. It sees
 itself at `<save dir>/Mods/BalatroDB`, and on Windows `..` from a junction
@@ -86,9 +89,27 @@ def write_launcher(port: int) -> str:
     return f"wrote {LAUNCHER}"
 
 
+def extract_art(game: str) -> str:
+    """Never fatal: the mod and the dashboard both work without the art."""
+    if not paths.game_archive(game):
+        return (f"SKIPPED card art: no Balatro.exe or Balatro.app in {game}\n"
+                "  The dashboard will show text in place of images. Rerun with\n"
+                "  --game <install dir> to fix that.")
+    import extract_assets
+    print("extracting card art from the game:")
+    try:
+        extract_assets.extract(game)
+    except Exception as exc:  # a build whose archive is laid out differently
+        return f"FAILED to extract card art: {type(exc).__name__}: {exc}"
+    return f"wrote {extract_assets.OUT}"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8611)
+    ap.add_argument("--game", default=paths.steam_game_dir(),
+                    help="Balatro's install folder, for the card art "
+                         "(default: Steam's)")
     a = ap.parse_args()
 
     if WINDOWS and not os.environ.get("APPDATA"):
@@ -97,6 +118,7 @@ def main() -> int:
 
     print(link_mod())
     print(write_launcher(a.port))
+    print(extract_art(a.game))
     print()
     print("Restart Balatro. A BalatroDB button will appear under Options;")
     print("pressing it starts the dashboard and opens it in your browser.")

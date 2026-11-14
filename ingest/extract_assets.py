@@ -167,7 +167,7 @@ def make_hand_icons(sprites: dict) -> list:
     try:
         from PIL import Image, ImageDraw
     except ImportError:
-        print("  hand icons      skipped (no Pillow)")
+        print("  hand seals      skipped -- `pip install Pillow` and rerun for them")
         return []
 
     spr = sprites.get("j_four_fingers")
@@ -271,10 +271,19 @@ def main() -> int:
     ap.add_argument("--game", default=DEFAULT_GAME)
     a = ap.parse_args()
 
-    archive = paths.game_archive(a.game)
-    if not archive:
+    if not paths.game_archive(a.game):
         raise SystemExit(f"No Balatro.exe or Balatro.app in {a.game}\n"
                          "Pass --game <install dir>.")
+    return extract(a.game)
+
+
+def extract(game: str) -> int:
+    """Extract from the install at `game`, which must hold a game archive.
+
+    Split from main() so install.py can run it without this module parsing
+    install.py's command line.
+    """
+    archive = paths.game_archive(game)
 
     os.makedirs(OUT, exist_ok=True)
     z = zipfile.ZipFile(archive)

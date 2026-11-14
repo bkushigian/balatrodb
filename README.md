@@ -40,11 +40,26 @@ tests/              runs the pure Lua logic under a host interpreter
 Requires Lovely and Steamodded. Then, once:
 
 ```
+pip install Pillow
 python ingest/install.py
 ```
 
-That links this repo's mod into Balatro's `Mods` folder, so edits take effect
-on next launch, and writes the launcher behind the in-game dashboard button.
+The installer links this repo's mod into Balatro's `Mods` folder, so edits
+take effect on next launch, and writes the launcher behind the in-game
+dashboard button.
+
+It also pulls the card art, the game's font and the display names out of your
+own copy of the game into `ingest/web/assets/`. That folder is gitignored --
+the art is Balatro's, not ours to redistribute -- so every fresh checkout
+needs it, and without it the dashboard shows no joker, planet, deck or stake
+images, only plain text. It looks in Steam's default install location; pass
+`--game <install dir>` if yours is elsewhere. After a game update, redo just
+this part with `python ingest/extract_assets.py`.
+
+Pillow is the one dependency outside the standard library, and only the
+extraction uses it, to draw the held / not-held seals on counter-joker
+records. Skip it and everything else is still extracted; just those two icons
+are missing.
 
 Everything lives under the game's save folder, which LÖVE picks per OS
 (`ingest/paths.py` is the one place that knows):
@@ -111,17 +126,11 @@ apply to every panel at once.
 
 The palette is the game's own, lifted from `G.C` in `globals.lua`.
 
-For joker, deck and stake sprites, extract the game's atlases once:
-
-```
-python ingest/extract_assets.py
-```
-
-The game is a LÖVE archive (`Balatro.exe` on Windows, `Balatro.love` inside
-the macOS app), so the textures and the lua that positions them can be read
-straight out of it. The extracted art is gitignored -- it is
-the game's own, not ours to redistribute -- and the dashboard falls back to
-plain text if it is absent.
+The card art comes from `ingest/extract_assets.py`, which the installer runs
+(see [Install](#install-development)). The game is a LÖVE archive
+(`Balatro.exe` on Windows, `Balatro.love` inside the macOS app), so the
+textures and the lua that positions them can be read straight out of it. If
+the images are missing, the extraction has not been run on this machine.
 
 ## Shop prediction
 
