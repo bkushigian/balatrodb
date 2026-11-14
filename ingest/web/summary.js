@@ -114,15 +114,48 @@ async function drawSummaryCard(canvas, d, chosen) {
 
   // One cell of an atlas, soul layer included (the Legendaries and Hologram
   // are a blank card without it).
-  const art = async (key, x, y, w) => {
+  // The editions, as the page draws them: Negative from the recoloured
+  // atlas, the other three as a sheen over the card.
+  const SHEEN = {
+    foil: [[0, "#2b6cff"], [.6, "#8fd8ff"], [1, "#2b6cff"]],
+    holo: [[0, "#ff4fd8"], [.6, "#7a4bff"], [1, "#ff4fd8"]],
+    polychrome: [[0, "#ff5c5c"], [.25, "#ffd84f"], [.5, "#63ff8f"],
+                 [.75, "#4fd8ff"], [1, "#c06cff"]],
+  };
+  const art = async (key, x, y, w, edition) => {
     const s = SPR && SPR.sprites && SPR.sprites[key];
     const a = s && SPR.atlases[s.a];
     if (!a) return false;
-    const im = await sumImage("assets/" + s.a);
+    const ed = editionOf(edition);
+    let im = await sumImage("assets/" + s.a);
     if (!im) return false;
+    if (ed === "negative") {
+      const neg = await negativeAtlas(s.a);
+      if (neg) im = neg.canvas;
+    }
     const h = w * a.ch / a.cw;
     for (const c of s.soul ? [s, s.soul] : [s]) {
       g.drawImage(im, c.x * a.cw, c.y * a.ch, a.cw, a.ch, x, y, w, h);
+    }
+    if (SHEEN[ed]) {
+      g.save();
+      // Clipped to the card's rounded outline, so the cell's transparent
+      // corners stay transparent.
+      g.beginPath();
+      const rad = w * 0.08;
+      g.moveTo(x + rad, y);
+      g.arcTo(x + w, y, x + w, y + h, rad);
+      g.arcTo(x + w, y + h, x, y + h, rad);
+      g.arcTo(x, y + h, x, y, rad);
+      g.arcTo(x, y, x + w, y, rad);
+      g.clip();
+      const grad = g.createLinearGradient(x, y + h, x + w, y);
+      for (const [at, col] of SHEEN[ed]) grad.addColorStop(at, col);
+      g.globalCompositeOperation = "screen";
+      g.globalAlpha = 0.5;
+      g.fillStyle = grad;
+      g.fillRect(x, y, w, h);
+      g.restore();
     }
     return true;
   };
@@ -236,9 +269,9 @@ async function drawSummaryCard(canvas, d, chosen) {
     // Fanned once there are more than fit side by side, as a full hand is.
     const JW = 72, step = Math.min(JW + 10,
       board.length > 1 ? (IN - JW) / (board.length - 1) : 0);
-    for (const [i, key] of board.entries()) {
+    for (const [i, { key, edition }] of board.entries()) {
       const jx = M + i * step;
-      if (!(await art(key, jx, JY, JW))) {
+      if (!(await art(key, jx, JY, JW, edition))) {
         box(jx, JY, JW, 96, 6, C.sunken);
         text(nameOf(key), jx + JW / 2, JY + 52,
              { px: 13, fill: C["ink-dim"], align: "center", max: JW - 8 });

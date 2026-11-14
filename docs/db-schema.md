@@ -366,6 +366,10 @@ CREATE TABLE IF NOT EXISTS joker_state (
   stone_tally REAL,
   perma_bonus REAL,
   state     TEXT,
+  -- e_foil | e_holo | e_polychrome | e_negative, or NULL for a plain joker.
+  -- Says nothing about scoring that the columns above do not; it is here so
+  -- a board can be drawn the way it looked.
+  edition   TEXT,
   -- card_id can be NULL, which never conflicts in SQLite, so this
   -- constrains only the rows that have one. Writes are INSERT OR REPLACE
   -- over a table the derive truncates, so it costs nothing today.
@@ -558,6 +562,7 @@ CREATE TABLE IF NOT EXISTS offers (
   set_    TEXT,
   name    TEXT,
   cost    INTEGER,
+  edition TEXT,                      -- as joker_state.edition
   PRIMARY KEY (run_id, seg, n, source, slot)
 );
 

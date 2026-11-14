@@ -106,15 +106,116 @@ const SPR_READY = fetch("assets/sprites.json")
 // before this existed, each with its own fallback.
 const planetOf = h => (SPR && SPR.hand_planets && SPR.hand_planets[h]) || "";
 
-function sprite(key, kind, px) {
+// ── editions ────────────────────────────────────────────────────────────
+// Foil, Holographic, Polychrome and Negative are shaders in the game, not
+// cells of an atlas, so there is nothing to extract and blit. Three of them
+// are a sheen over the card and are drawn as one (see .spr.ed in the
+// stylesheet). Negative is different: it recolours the card itself, and its
+// recolouring is plain arithmetic, so that one is done for real -- the whole
+// atlas is put through the shader's own formula once and kept.
+
+const EDITION_NAME = { foil: "Foil", holo: "Holographic",
+                       polychrome: "Polychrome", negative: "Negative" };
+// "e_negative" -> "negative"; anything that is not one of the four -> "".
+// A modded edition draws as a plain card rather than as a class name built
+// from whatever the log said.
+const editionOf = e => {
+  const k = String(e || "").replace(/^e_/, "");
+  return EDITION_NAME[k] ? k : "";
+};
+
+// negative.fs, the part that decides the colour: to HSL, lightness
+// inverted, hue mirrored about 0.1 (h -> 0.2 - h), back to RGB, then lifted
+// by 0.8 of the game's teal-grey (79, 99, 103). The moving shine the shader
+// adds on top is left out.
+function negatePixels(px) {
+  const hue = (s, t, h) => {
+    h = ((h % 1) + 1) % 1;
+    if (h < 1 / 6) return s + (t - s) * 6 * h;
+    if (h < 1 / 2) return t;
+    if (h < 2 / 3) return s + (t - s) * (2 / 3 - h) * 6;
+    return s;
+  };
+  for (let i = 0; i < px.length; i += 4) {
+    if (!px[i + 3]) continue;
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    const lo = Math.min(r, g, b), hi = Math.max(r, g, b);
+    const d = hi - lo, sum = hi + lo;
+    let h = 0, sat = 0;
+    if (d) {
+      sat = sum < 1 ? d / sum : d / (2 - sum);
+      h = hi === r ? (g - b) / d : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h = (((h / 6) % 1) + 1) % 1;
+    }
+    const l = 1 - sum / 2;
+    h = 0.2 - h;
+    let R = l, G = l, B = l;
+    if (sat >= 0.0001) {
+      const t = l < 0.5 ? sat * l + l : -sat * l + (sat + l);
+      const s2 = 2 * l - t;
+      R = hue(s2, t, h + 1 / 3); G = hue(s2, t, h); B = hue(s2, t, h - 1 / 3);
+    }
+    px[i]     = Math.min(255, R * 255 + 0.8 * 79);
+    px[i + 1] = Math.min(255, G * 255 + 0.8 * 99);
+    px[i + 2] = Math.min(255, B * 255 + 0.8 * 103);
+  }
+}
+
+// atlas file -> { url, canvas } once built. Built the first time a negative
+// card from that atlas is asked for, since most pages never show one and
+// the joker sheet is four million pixels.
+const NEG = {};
+const NEG_BUILDING = {};
+function negativeAtlas(name) {
+  return NEG_BUILDING[name] || (NEG_BUILDING[name] = (async () => {
+    try {
+      const im = new Image();
+      im.src = "assets/" + name;
+      await im.decode();
+      const c = document.createElement("canvas");
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(im, 0, 0);
+      const data = g.getImageData(0, 0, c.width, c.height);
+      negatePixels(data.data);
+      g.putImageData(data, 0, 0);
+      const blob = await new Promise(res => c.toBlob(res, "image/png"));
+      NEG[name] = { url: URL.createObjectURL(blob), canvas: c };
+      // Cards drawn while this was being built are wearing the CSS
+      // stand-in; give them the real thing rather than wait for a redraw.
+      document.querySelectorAll(".spr.ed-negative[data-neg]").forEach(el => {
+        if (el.dataset.neg !== name) return;
+        const n = el.style.backgroundImage.split("url(").length - 1;
+        el.style.backgroundImage =
+          Array(n).fill(`url(${NEG[name].url})`).join(",");
+        el.classList.add("neg-real");
+      });
+      return NEG[name];
+    } catch {
+      return null;          // no art, or no canvas: the stand-in stays
+    }
+  })());
+}
+
+function sprite(key, kind, px, edition) {
   if (!SPR || !SPR.sprites || !key || !SPR.sprites[key]) return "";
   const s = SPR.sprites[key], a = SPR.atlases[s.a];
   if (!a) return "";
   const scale = px / a.cw;
+  const ed = editionOf(edition);
+  let src = `assets/${s.a}`, edCls = "", edAttr = "";
+  if (ed) {
+    edCls = ` ed ed-${ed}`;
+    if (ed === "negative") {
+      if (NEG[s.a]) { src = NEG[s.a].url; edCls += " neg-real"; }
+      else { negativeAtlas(s.a); edAttr = ` data-neg="${esc(s.a)}"`; }
+    }
+  }
   // The game's name for it, not the asset key: hovering a stake said
   // "stake_white" and a joker "j_wee". Playing-card layers carry their own
   // combined title on the wrapper instead.
-  const tip = kind.startsWith("pc") ? "" : ` title="${esc(nameOf(key))}"`;
+  const tip = kind.startsWith("pc") ? ""
+    : ` title="${esc(nameOf(key))}${ed ? ` (${EDITION_NAME[ed]})` : ""}"`;
   // Six jokers are two cells: a bordered card with nothing on it, and a
   // "soul" drawn over it -- Hologram and the five Legendaries. Drawing
   // only the base showed them as blank cards. Two background layers in the
@@ -124,9 +225,9 @@ function sprite(key, kind, px) {
   const at = c => `-${(c.x * a.cw * scale).toFixed(1)}px `
                 + `-${(c.y * a.ch * scale).toFixed(1)}px`;
   const layers = s.soul ? [s.soul, s] : [s];
-  return `<span class="spr ${kind}"${tip} style="
+  return `<span class="spr ${kind}${edCls}"${tip}${edAttr} style="
       width:${px}px; height:${(a.ch * scale).toFixed(1)}px;
-      background-image:${layers.map(() => `url(assets/${s.a})`).join(",")};
+      background-image:${layers.map(() => `url(${src})`).join(",")};
       background-size:${(a.w * scale).toFixed(1)}px ${(a.h * scale).toFixed(1)}px;
       background-position:${layers.map(at).join(",")}"></span>`;
 }

@@ -758,7 +758,7 @@ async function toggleRound(runId, tr) {
         // renders as a plain Joker and reads as missing from the board. The
         // name settles it for that and for any sprite we cannot resolve.
         return `<span class="bj" title="${esc(nameOf(j.key))}">` +
-          (sprite(j.key, "j", 52) || "") +
+          (sprite(j.key, "j", 52, j.edition) || "") +
           `<span class="bjn">${esc(nameOf(j.key))}</span>` +
           scaleTag(j.scale) + `</span>`;
       }).join("") + `</div>`
@@ -906,7 +906,7 @@ function drawLive(d) {
   // The board as it stands, with whatever each joker is accumulating.
   const board = (d.board || []).map(j =>
     `<span class="bj" title="${esc(nameOf(j.key))}">
-       ${sprite(j.key, "j", 52) || esc(nameOf(j.key))}${scaleTag(j.scale)}</span>`
+       ${sprite(j.key, "j", 52, j.edition) || esc(nameOf(j.key))}${scaleTag(j.scale)}</span>`
   ).join("") || `<span class="muted">no jokers yet</span>`;
 
   // What is in front of you: the shop's current stock, or an open pack.
@@ -914,7 +914,7 @@ function drawLive(d) {
   // seeing, because knowing a joker has never scaled for you is also
   // information when you are deciding whether to buy it.
   const offers = (d.offered || []).map(o => {
-    const art = sprite(o.key, "j", 46) ||
+    const art = sprite(o.key, "j", 46, o.edition) ||
       `<span class="muted">${esc(o.name || o.key || "?")}</span>`;
     const rec = o.record;
     const line = !rec ? `<span class="muted">—</span>`

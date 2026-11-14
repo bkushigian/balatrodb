@@ -661,11 +661,12 @@ class Ingester:
                         self.db.execute(
                             "INSERT OR REPLACE INTO offers (run_id, seg, n,"
                             " ante, round_seq, endless, source, slot, key,"
-                            " set_, name, cost)"
-                            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                            " set_, name, cost, edition)"
+                            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             (run_id, seg, n, ante, open_round or round_seq, el,
                              source, slot, c.get("key"), c.get("set"),
-                             c.get("name"), as_int(c.get("cost"))))
+                             c.get("name"), as_int(c.get("cost")),
+                             c.get("edition")))
 
             elif e in ("shop.buy", "shop.sell", "shop.reroll"):
                 c = d.get("card") or {}
@@ -844,10 +845,10 @@ class Ingester:
                          as_num(st.get("mult")), as_num(st.get("x_mult")),
                          as_num(st.get("chips")), as_num(st.get("extra")),
                          as_num(st.get("stone_tally")), as_num(st.get("perma_bonus")),
-                         json.dumps(st) if st else None))
+                         json.dumps(st) if st else None, j.get("edition")))
         if rows:
             self.db.executemany(
-                "INSERT OR REPLACE INTO joker_state VALUES (" + ",".join("?" * 16) + ")", rows)
+                "INSERT OR REPLACE INTO joker_state VALUES (" + ",".join("?" * 17) + ")", rows)
 
     def sample_deck(self, run_id, round_seq, deck):
         """Per-round scalars from a deck sample, rather than 40-50 card rows.

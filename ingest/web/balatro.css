@@ -431,6 +431,23 @@ tr.detail > td { padding: 0; border-top: 0; }
 .pcard.ed-polychrome::after { background: linear-gradient(120deg,
         #ff5c5c, #ffd84f 25%, #63ff8f 50%, #4fd8ff 75%, #c06cff); }
 .pcard.ed-negative::after { background: #2a2350; mix-blend-mode: exclusion; opacity: .85; }
+/* The same three sheens on a joker, which is a single sprite rather than a
+   wrapper round two. The corners are rounded to the card's own, or the
+   sheen would paint the transparent corners of the cell as well. */
+.spr.ed { position: relative; }
+.spr.ed::after { content: ""; position: absolute; inset: 0;
+                 border-radius: 8% / 6%; pointer-events: none;
+                 mix-blend-mode: screen; opacity: .5; }
+.spr.ed-foil::after { background: linear-gradient(120deg, #2b6cff, #8fd8ff 60%, #2b6cff); }
+.spr.ed-holo::after { background: linear-gradient(120deg, #ff4fd8, #7a4bff 60%, #ff4fd8); }
+.spr.ed-polychrome::after { background: linear-gradient(120deg,
+        #ff5c5c, #ffd84f 25%, #63ff8f 50%, #4fd8ff 75%, #c06cff); }
+/* Negative recolours the card itself, so it has no sheen. The filter is a
+   stand-in for the half second before the real recoloured atlas is ready
+   (negativeAtlas in balatro.js), which then replaces it. */
+.spr.ed-negative::after { content: none; }
+.spr.ed-negative { filter: invert(1) hue-rotate(180deg); }
+.spr.ed-negative.neg-real { filter: none; }
 /* Seals have no `pos` in the game's data, so there is no cell to blit --
    a corner pip in the seal's colour stands in for it. */
 .pcard .seal { position: absolute; left: 1px; top: 50%; margin-top: -3px;

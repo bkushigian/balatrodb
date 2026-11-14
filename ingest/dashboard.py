@@ -1175,7 +1175,7 @@ def api_live(db, q):
                         ORDER BY seg DESC, n DESC LIMIT 1""", (rid,)).fetchone()
     board = []
     if at:
-        board = rows(db, """SELECT seg, n, pos, card_id, key, state
+        board = rows(db, """SELECT seg, n, pos, card_id, key, state, edition
                               FROM joker_state
                              WHERE run_id = ? AND seg = ? AND n = ?
                              ORDER BY pos, card_id""", (rid, at["seg"], at["n"]))
@@ -1213,7 +1213,7 @@ def api_live(db, q):
     if last_offer:
         src = "pack" if last_offer["source"] == "pack" else "shop"
         offered = rows(db, """
-            SELECT source, slot, key, set_, name, cost FROM offers
+            SELECT source, slot, key, set_, name, cost, edition FROM offers
              WHERE run_id = ? AND seg = ? AND n = ?
              ORDER BY source, slot""",
             (rid, last_offer["seg"], last_offer["n"]))
@@ -1361,9 +1361,11 @@ def api_run_summary(db, q):
           FROM money WHERE run_id = ?""")
     at = one_("""SELECT seg, n FROM joker_state WHERE run_id = ?
                   ORDER BY seg DESC, n DESC LIMIT 1""")
-    board = [] if not at else [r["key"] for r in db.execute(
-        """SELECT key FROM joker_state WHERE run_id = ? AND seg = ? AND n = ?
-            ORDER BY pos, card_id""", (rid, at["seg"], at["n"])) if r["key"]]
+    board = [] if not at else [
+        {"key": r["key"], "edition": r["edition"]} for r in db.execute(
+            """SELECT key, edition FROM joker_state
+                WHERE run_id = ? AND seg = ? AND n = ?
+                ORDER BY pos, card_id""", (rid, at["seg"], at["n"])) if r["key"]]
 
     # A record set in both contests is one line on a card, not two: keep
     # whichever reading is larger, which is the whole run's.
@@ -1452,7 +1454,8 @@ def api_round(db, q):
                  ORDER BY seg, n, pos""", (rid,)):
             cards.setdefault((c["seg"], c["n"]), []).append(c)
         for j in rows(db, """
-                SELECT seg, n, pos, card_id, key, mult, x_mult, chips, extra
+                SELECT seg, n, pos, card_id, key, mult, x_mult, chips, extra,
+                       edition
                   FROM joker_state WHERE run_id = ? AND round_seq = ?
                  ORDER BY seg, n, pos, card_id""", (rid, rs)):
             jokers.setdefault((j["seg"], j["n"]), []).append(j)
