@@ -892,8 +892,18 @@ def log_mtime(name):
 
 
 def _best_per(db, sql, params):
-    """{subject: (ord, txt)} from a query yielding (k, o, t)."""
-    return {r["k"]: (r["o"], r["t"]) for r in db.execute(sql, params)}
+    """{subject: (ord, txt)} from a query yielding (k, o, t).
+
+    A subject with no value is left out rather than kept as (None, None).
+    The `run` family is aggregates with no GROUP BY, which return a row of
+    NULLs over no rows at all -- so with no other run to compare against,
+    "everyone else's best" came back as a record of None. That is truthy,
+    so it read as a record that exists, could not be measured against, and
+    dropped every whole-run figure from the panel: a first run had a list of
+    hand and joker firsts and no Most money or Best score at all.
+    """
+    return {r["k"]: (r["o"], r["t"]) for r in db.execute(sql, params)
+            if r["t"] is not None}
 
 
 # Each family: how to read one run's figures, and everyone else's. `{op}`
