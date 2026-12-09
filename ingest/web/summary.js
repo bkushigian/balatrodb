@@ -255,7 +255,7 @@ async function drawSummaryCard(canvas, d, chosen) {
           }
         }
         // The contest seal, in the opposite corner as on the dashboard.
-        // A ringed disc like the hand; both contests stack, the ∞ behind.
+        // A ringed disc like the hand.
         const disc = (cx, cy, glyph, ring, px) => {
           g.beginPath(); g.arc(cx, cy, 15, 0, 2 * Math.PI);
           g.fillStyle = "#12171a"; g.fill();
@@ -267,10 +267,7 @@ async function drawSummaryCard(canvas, d, chosen) {
         };
         const cx = rx + 16 + 8, cy = RY + 14 + 99 - 6;
         const ALL = ["∞", "#b08fd0", 24], STD = ["8", C.gold, 20];
-        if (rec.contest === "both") {
-          disc(cx - 12, cy - 12, ...ALL);
-          disc(cx, cy, ...STD);
-        } else if (rec.contest === "all") disc(cx, cy, ...ALL);
+        if (rec.contest === "all") disc(cx, cy, ...ALL);
         else if (rec.contest === "standard") disc(cx, cy, ...STD);
       }
     }

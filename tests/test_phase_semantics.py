@@ -77,10 +77,7 @@ def records(letter):
     out = set()
     for r in d.run_records_for(db, R[letter]):
         if r["kind"].startswith("hand_"):
-            # `both` is the dialog showing two equal records as one; the
-            # contests behind it are still two.
-            for c in (("standard", "all") if r["contest"] == "both" else (r["contest"],)):
-                out.add((r["kind"], r["subject"], c, r["value_txt"]))
+            out.add((r["kind"], r["subject"], r["contest"], r["value_txt"]))
     return out
 
 

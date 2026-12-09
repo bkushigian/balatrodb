@@ -730,41 +730,12 @@ def api_hand_counts(db, q):
 def run_records_for(db, rid):
     """One run's records, both contests: the dialog is about the run, not
     about the slice you arrived from, so it shows what it set in each."""
-    return fold_contests(rows(db, """
-        SELECT rr.kind, rr.subject, rr.contest, rr.field, rr.held,
-               rr.value_txt, rr.value_ord, rr.prev_txt,
-               pr.started_ts prev_ts, pr.deck_name prev_deck
-          FROM run_records rr
-          LEFT JOIN runs pr ON pr.run_id = rr.prev_run
-         WHERE rr.run_id = ?""", (rid,)))
-
-
-def fold_contests(recs):
-    """One record where a run set the same value in both contests.
-
-    A value reached before the win is in the standard figure and the all
-    figure alike, so a run that beat both on it holds two records that say
-    the same thing. Shown as one, marked `both`, with what it displaced in
-    each. Different values stay apart: an all record set in endless play
-    is a different achievement from the standard one before it.
-    """
-    pairs = {}
-    for r in recs:
-        pairs.setdefault((r["kind"], r["subject"], r["held"], r["value_txt"]), []).append(r)
-    out = []
-    for r in recs:
-        group = pairs[(r["kind"], r["subject"], r["held"], r["value_txt"])]
-        if len(group) == 2 and {g["contest"] for g in group} == {"standard", "all"}:
-            if r["contest"] == "all":
-                continue                      # folded into its standard twin
-            twin = next(g for g in group if g["contest"] == "all")
-            r = dict(r, contest="both",
-                     # Each contest's own displaced holder: the standard
-                     # one leads, as the card's 8 is in front.
-                     prev_all_txt=twin["prev_txt"], prev_all_ts=twin["prev_ts"],
-                     prev_all_deck=twin["prev_deck"])
-        out.append(r)
-    return out
+    return rows(db, """SELECT rr.kind, rr.subject, rr.contest, rr.field, rr.held,
+                              rr.value_txt, rr.value_ord, rr.prev_txt,
+                              pr.started_ts prev_ts, pr.deck_name prev_deck
+                         FROM run_records rr
+                         LEFT JOIN runs pr ON pr.run_id = rr.prev_run
+                        WHERE rr.run_id = ?""", (rid,))
 
 
 # What earned it, as the Rounds table groups it. Anything not named here --
@@ -847,7 +818,7 @@ def api_run(db, q):
         "records": sorted(
             run_records_for(db, rid),
             # Standard before all: the stronger claim first.
-            key=lambda x: (RECORD_ORDER.get(x["kind"], 9), x["contest"] == "all",
+            key=lambda x: (RECORD_ORDER.get(x["kind"], 9), x["contest"] != "standard",
                            -(x["value_ord"] or 0))),
         "defects": rows(db, "SELECT defect, detail FROM run_defects WHERE run_id=?", (rid,)),
         # The whole run, like everything else in this dialog -- the Runs

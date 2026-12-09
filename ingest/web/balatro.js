@@ -558,25 +558,19 @@ const handIcon = r => r.held === undefined || r.held === null ? "" :
 
 // Which contest a record is in, as the opposite corner's seal, drawn like
 // the hand: a ringed disc. An 8 for standard -- the run up to its ante-8
-// win -- and ∞ for all, the whole run with endless included. A record that
-// is both wears both, the 8 in front and the ∞ peeking out behind it.
-// Purple is the ENDLESS chip's colour.
+// win -- and ∞ for all, the whole run with endless included. Purple is the
+// ENDLESS chip's colour.
 const CONTEST_SEAL = {
   standard: ["8", "standard: the run up to its win"],
   all:      ["∞", "all: the whole run, endless included"],
 };
-const contestSeal = c => `<span class="cseal ${c}">${CONTEST_SEAL[c][0]}</span>`;
 const contestIcon = r => {
-  if (r.contest === "both")
-    return `<span class="contest both"
-      title="standard and all: the same value led both">${
-      contestSeal("all")}${contestSeal("standard")}</span>`;
   const s = CONTEST_SEAL[r.contest];
-  return s ? `<span class="contest" title="${s[1]}">${contestSeal(r.contest)}</span>` : "";
+  return s ? `<span class="contest" title="${s[1]}"
+    ><span class="cseal ${r.contest}">${s[0]}</span></span>` : "";
 };
 // How a record's contest reads in words.
-const contestWord = r => ({ standard: "standard", all: "all",
-                            both: "standard + all" })[r.contest] || "";
+const contestWord = r => r.contest === "all" ? "all" : "standard";
 
 // ── the picker ──────────────────────────────────────────────────────────
 
