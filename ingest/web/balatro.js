@@ -289,8 +289,8 @@ const recordArt = (rec, px) => {
     : sprite((SPR && SPR.hand_planets && SPR.hand_planets[rec.subject]) || "",
              "j", px || 34);
   if (!art) return "";
-  return rec.held === null || rec.held === undefined ? art
-    : `<span class="jart">${art}${handIcon(rec)}</span>`;
+  const seals = handIcon(rec) + contestIcon(rec);
+  return seals ? `<span class="jart">${art}${seals}</span>` : art;
 };
 const recordText = rec => {
   const [, name, what] = RECORD_KIND[rec.kind] || ["", x => x, ""];
@@ -555,6 +555,18 @@ const get = path => fetch(path + "?" + qs()).then(r => {
 const handIcon = r => r.held === undefined || r.held === null ? "" :
   `<img class="hand" src="assets/hand_${r.held ? "held" : "unheld"}.png"
      alt="${r.held ? "set while held" : "set with nobody holding it"}">`;
+
+// Which contest a record is in, as the opposite corner's seal: an 8 for
+// standard -- the run up to its ante-8 win -- and ∞ for all, the whole run
+// with endless included. Purple is the ENDLESS chip's colour.
+const CONTEST_SEAL = {
+  standard: ["8", "standard", "standard: the run up to its win"],
+  all:      ["∞", "all",      "all: the whole run, endless included"],
+};
+const contestIcon = r => {
+  const s = CONTEST_SEAL[r.contest];
+  return s ? `<span class="contest ${s[1]}" title="${s[2]}">${s[0]}</span>` : "";
+};
 
 // ── the picker ──────────────────────────────────────────────────────────
 

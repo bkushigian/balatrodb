@@ -254,6 +254,16 @@ async function drawSummaryCard(canvas, d, chosen) {
             g.restore();
           }
         }
+        // The contest seal, in the opposite corner as on the dashboard.
+        const cs = rec.contest === "all" ? ["∞", C.purple, C.ink]
+                 : rec.contest === "standard" ? ["8", C.gold, C.bg] : null;
+        if (cs) {
+          const sx = rx + 16 - 8, sy = RY + 14 + 99 - 20;
+          box(sx - 2, sy - 2, 30, 30, 7, "#10171a");
+          box(sx, sy, 26, 26, 6, cs[1]);
+          text(cs[0], sx + 13, sy + 20, { px: rec.contest === "all" ? 26 : 22,
+                                          fill: cs[2], align: "center" });
+        }
       }
     }
     const room = rx + RW - 16 - tx;

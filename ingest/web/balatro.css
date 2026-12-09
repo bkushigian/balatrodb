@@ -490,6 +490,17 @@ tr.detail > td { padding: 0; border-top: 0; }
         width: 30px; height: 30px; image-rendering: pixelated; }
 .recs .hand, .rec .hand, #tip .hand { width: 22px; height: 22px;
         right: -5px; bottom: -4px; }
+/* Its partner in the other corner: which contest the record is in. */
+.contest { position: absolute; left: -6px; bottom: -5px;
+           min-width: 19px; height: 19px; padding: 0 3px; box-sizing: border-box;
+           display: inline-flex; align-items: center; justify-content: center;
+           border-radius: 5px; border: 2px solid #10171a;
+           font-size: 13px; font-weight: 700; line-height: 1; color: #fff; }
+.contest.standard { background: var(--gold); color: #1b2223; }
+.contest.all { background: var(--purple); font-size: 16px; }
+button.sumrec .contest { min-width: 14px; height: 14px; font-size: 10px;
+                         border-width: 1px; left: -4px; bottom: -3px; }
+button.sumrec .contest.all { font-size: 12px; }
 .recs { display: flex; align-items: flex-start; gap: 9px; }
 .recscell { white-space: nowrap; }
 .more { color: var(--ink-mute); font-size: 13px; cursor: help;
