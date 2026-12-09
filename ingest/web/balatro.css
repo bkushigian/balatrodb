@@ -507,8 +507,9 @@ button.sumrec .contest { --cs: 14px; left: -4px; bottom: -3px; }
 .cseal.standard { --ring: var(--gold); font-size: calc(var(--cs) * .62); }
 .cseal.all { --ring: #b08fd0; font-size: calc(var(--cs) * .78);
              padding-bottom: calc(var(--cs) * .06); }
-/* Both: the 8 in front, the ∞ behind it, up and to the left. */
-.contest.both .cseal.all { transform: translate(-42%, -42%); }
+/* Both: the 8 in front, the ∞ behind it -- up, and only a little left, so
+   it stays inside the cell rather than being clipped at its edge. */
+.contest.both .cseal.all { transform: translate(-22%, -55%); }
 .recs { display: flex; align-items: flex-start; gap: 9px; }
 .recscell { white-space: nowrap; }
 .more { color: var(--ink-mute); font-size: 13px; cursor: help;
