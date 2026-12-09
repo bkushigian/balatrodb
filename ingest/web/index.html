@@ -984,12 +984,14 @@ function drawLive(d) {
        <div class="chtitle">This run</div>${runchase}</div>` : ""}
     ${chases ? `<div class="chases${runchase ? " held" : ""}">
        <div class="chtitle">On course to beat</div>${chases}${more}</div>` : ""}
+    ${held ? `<div class="chases held">
+       <div class="chtitle">On your board</div>${held}</div>` : ""}
+    <!-- The shop last, beside what it has shown so far: the records above
+         are one group, the shop and its history another. -->
     ${offers ? `<div class="chases offers">
        <div class="chtitle">${d.offer_kind === "pack"
          ? "In the pack" : "In the shop"}</div>
        <div class="offerstrip">${offers}</div></div>` : ""}
-    ${held ? `<div class="chases held">
-       <div class="chtitle">On your board</div>${held}</div>` : ""}
     ${shopseen}
    </div>`;
   el.querySelectorAll("button.seed").forEach(b => {
