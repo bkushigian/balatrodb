@@ -264,6 +264,14 @@ COUNTER_JOKERS = {
     "j_steel_joker":    Counter("steel_cards", "x_mult", lambda c: 1 + 0.2 * c),
     "j_bull":           Counter("dollars",     "chips",  lambda c: 2 * c),
     "j_bootstraps":     Counter("dollars",     "mult",   lambda c: 2 * (c // 5)),
+    # Hiker writes its chips onto the cards it scores (`perma_bonus`), never
+    # onto itself, so its own ability says nothing. The counter is the most
+    # any one card in the deck carries -- Hiker's alone: the card's rank
+    # chips, a Bonus enhancement and Foil are all stored elsewhere. Held
+    # only, because the bonus stays on the card after Hiker is sold, and
+    # "still there with nobody holding Hiker" is the same number again.
+    "j_hiker":          Counter("hiker_card",  "chips",  lambda c: c,
+                                held_only=True),
 }
 
 
@@ -860,6 +868,7 @@ class Ingester:
         if not isinstance(deck, list):
             return
         stone = steel = best = total = 0
+        best_card = None
         for c in deck:
             if not isinstance(c, dict):
                 continue
@@ -876,12 +885,17 @@ class Ingester:
             stt = c.get("state")
             if isinstance(stt, dict):
                 b = as_num(stt.get("perma_bonus")) or 0.0
-                best = max(best, b)
+                # Strictly greater: on a tie the first card sampled keeps it,
+                # so the same deck always names the same card.
+                if b > best:
+                    best = b
+                    best_card = " ".join(
+                        str(x) for x in (c.get("rank"), c.get("suit")) if x) or None
                 total += b
         self.db.execute(
             "UPDATE rounds SET deck_stone=?, deck_steel=?, deck_perma_max=?,"
-            " deck_perma_total=? WHERE run_id=? AND round_seq=?",
-            (stone, steel, best, total, run_id, round_seq))
+            " deck_perma_total=?, deck_perma_card=? WHERE run_id=? AND round_seq=?",
+            (stone, steel, best, total, best_card, run_id, round_seq))
 
     # -- counters the derived jokers actually read --------------------------
     def derive_abandoned(self):
@@ -1081,6 +1095,14 @@ class Ingester:
             INSERT INTO joker_derived (run_id, seg, n, endless, metric, subject, value)
             SELECT run_id, seg, start_n, end_endless, 'steel_cards', NULL, deck_steel
               FROM rounds WHERE deck_steel IS NOT NULL AND start_n IS NOT NULL
+        """)
+        # Hiker: the most chips on any one card, from the per-round scalar.
+        # The subject is that card, so the record can say which it was.
+        self.db.execute("""
+            INSERT INTO joker_derived (run_id, seg, n, endless, metric, subject, value)
+            SELECT run_id, seg, start_n, end_endless, 'hiker_card', deck_perma_card,
+                   deck_perma_max
+              FROM rounds WHERE deck_perma_max IS NOT NULL AND start_n IS NOT NULL
         """)
         # Fortune Teller: tarots used so far.
         self.db.execute("""

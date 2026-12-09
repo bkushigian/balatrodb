@@ -135,6 +135,9 @@ CREATE TABLE IF NOT EXISTS rounds (
   deck_steel       INTEGER,
   deck_perma_max   REAL,      -- largest single Hiker bonus
   deck_perma_total REAL,      -- Hiker's accumulated bonus across the deck
+  -- The card holding deck_perma_max, as "<rank> <suit>" ("4 Hearts"). The
+  -- Hiker record is about one card, so which card is part of it.
+  deck_perma_card  TEXT,
   -- The phase at round.end, where `endless` is the phase at round.start.
   -- They differ for exactly one round: the winning one, beaten before run.win
   -- but cashed out after it. Its cash-out and its deck sample belong to the

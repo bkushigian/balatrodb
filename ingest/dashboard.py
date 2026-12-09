@@ -593,7 +593,27 @@ COUNTER_LABEL = {
     "j_steel_joker":    ("Steel Joker",    "steel cards in deck"),
     "j_bull":           ("Bull",           "dollars held"),
     "j_bootstraps":     ("Bootstraps",     "dollars held"),
+    "j_hiker":          ("Hiker",          "chips on one card"),
 }
+
+SUIT_GLYPH = {"Hearts": "♥", "Diamonds": "♦", "Clubs": "♣", "Spades": "♠"}
+RANK_SHORT = {"Jack": "J", "Queen": "Q", "King": "K", "Ace": "A"}
+
+
+def hiker_card(db, run_id, chips):
+    """Which card carried a Hiker peak, as "4♥" -- None if nothing names it.
+
+    Ingest keeps the card per round alongside the bonus; the peak is one of
+    those rounds' values, so the first round to reach it names the card.
+    """
+    row = db.execute(
+        "SELECT deck_perma_card FROM rounds WHERE run_id = ? AND deck_perma_max = ?"
+        " AND deck_perma_card IS NOT NULL ORDER BY round_seq LIMIT 1",
+        (run_id, chips)).fetchone()
+    if not row:
+        return None
+    rank, _, suit = row[0].partition(" ")
+    return RANK_SHORT.get(rank, rank) + SUIT_GLYPH.get(suit, " " + suit if suit else "")
 
 
 def api_derived(db, q):
@@ -635,6 +655,10 @@ def api_derived(db, q):
             # Converted once, in the ingester. Three call sites used to do
             # this arithmetic and two of them render side by side.
             value = r["contribution"]
+            if key == "j_hiker":
+                card = hiker_card(db, r["run_id"], counter)
+                if card:
+                    what = f"{what} ({card})"
             out.append({"joker_key": key, "joker": name, "what": what,
                         "field": field, "counter": counter,
                         "held": held, "value": value, "run_id": r["run_id"],
