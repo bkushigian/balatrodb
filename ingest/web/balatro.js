@@ -295,7 +295,7 @@ const recordArt = (rec, px) => {
 const recordText = rec => {
   const [, name, what] = RECORD_KIND[rec.kind] || ["", x => x, ""];
   return `${name(rec.subject)} ${what} ${recFmt(rec)(rec.value_txt)}`
-    + (rec.contest === "all" ? " (all)" : " (standard)");
+    + ` (${contestWord(rec)})`;
 };
 const RECORDS_SHOWN = 2;
 
@@ -315,7 +315,7 @@ function tipHTML(rec) {
       (rec.prev_ts ? ` · ${ago(rec.prev_ts)}` : "") + `</div>`;
   return `<div class="row">${recordArt(rec, 44)}<div>
       <div class="ttl">${esc(name(rec.subject))}</div>
-      <div class="sub">${esc(what)} · ${rec.contest === "all" ? "all" : "standard"}</div>
+      <div class="sub">${esc(what)} · ${contestWord(rec)}</div>
       <div class="big ${cls}">${recPre(rec)}${f(rec.value_txt)}</div>
     </div></div>${beat}`;
 }
@@ -556,17 +556,27 @@ const handIcon = r => r.held === undefined || r.held === null ? "" :
   `<img class="hand" src="assets/hand_${r.held ? "held" : "unheld"}.png"
      alt="${r.held ? "set while held" : "set with nobody holding it"}">`;
 
-// Which contest a record is in, as the opposite corner's seal: an 8 for
-// standard -- the run up to its ante-8 win -- and ∞ for all, the whole run
-// with endless included. Purple is the ENDLESS chip's colour.
+// Which contest a record is in, as the opposite corner's seal, drawn like
+// the hand: a ringed disc. An 8 for standard -- the run up to its ante-8
+// win -- and ∞ for all, the whole run with endless included. A record that
+// is both wears both, the 8 in front and the ∞ peeking out behind it.
+// Purple is the ENDLESS chip's colour.
 const CONTEST_SEAL = {
-  standard: ["8", "standard", "standard: the run up to its win"],
-  all:      ["∞", "all",      "all: the whole run, endless included"],
+  standard: ["8", "standard: the run up to its win"],
+  all:      ["∞", "all: the whole run, endless included"],
 };
+const contestSeal = c => `<span class="cseal ${c}">${CONTEST_SEAL[c][0]}</span>`;
 const contestIcon = r => {
+  if (r.contest === "both")
+    return `<span class="contest both"
+      title="standard and all: the same value led both">${
+      contestSeal("all")}${contestSeal("standard")}</span>`;
   const s = CONTEST_SEAL[r.contest];
-  return s ? `<span class="contest ${s[1]}" title="${s[2]}">${s[0]}</span>` : "";
+  return s ? `<span class="contest" title="${s[1]}">${contestSeal(r.contest)}</span>` : "";
 };
+// How a record's contest reads in words.
+const contestWord = r => ({ standard: "standard", all: "all",
+                            both: "standard + all" })[r.contest] || "";
 
 // ── the picker ──────────────────────────────────────────────────────────
 

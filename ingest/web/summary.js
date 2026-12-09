@@ -255,15 +255,23 @@ async function drawSummaryCard(canvas, d, chosen) {
           }
         }
         // The contest seal, in the opposite corner as on the dashboard.
-        const cs = rec.contest === "all" ? ["∞", C.purple, C.ink]
-                 : rec.contest === "standard" ? ["8", C.gold, C.bg] : null;
-        if (cs) {
-          const sx = rx + 16 - 8, sy = RY + 14 + 99 - 20;
-          box(sx - 2, sy - 2, 30, 30, 7, "#10171a");
-          box(sx, sy, 26, 26, 6, cs[1]);
-          text(cs[0], sx + 13, sy + 20, { px: rec.contest === "all" ? 26 : 22,
-                                          fill: cs[2], align: "center" });
-        }
+        // A ringed disc like the hand; both contests stack, the ∞ behind.
+        const disc = (cx, cy, glyph, ring, px) => {
+          g.beginPath(); g.arc(cx, cy, 15, 0, 2 * Math.PI);
+          g.fillStyle = "#12171a"; g.fill();
+          g.beginPath(); g.arc(cx, cy, 14, 0, 2 * Math.PI);
+          g.fillStyle = ring; g.fill();
+          g.beginPath(); g.arc(cx, cy, 11.6, 0, 2 * Math.PI);
+          g.fillStyle = "rgba(32, 40, 42, .92)"; g.fill();
+          text(glyph, cx, cy + px * .34, { px, fill: ring, align: "center" });
+        };
+        const cx = rx + 16 + 8, cy = RY + 14 + 99 - 6;
+        const ALL = ["∞", "#b08fd0", 24], STD = ["8", C.gold, 20];
+        if (rec.contest === "both") {
+          disc(cx - 12, cy - 12, ...ALL);
+          disc(cx, cy, ...STD);
+        } else if (rec.contest === "all") disc(cx, cy, ...ALL);
+        else if (rec.contest === "standard") disc(cx, cy, ...STD);
       }
     }
     const room = rx + RW - 16 - tx;

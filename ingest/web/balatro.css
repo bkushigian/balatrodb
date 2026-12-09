@@ -490,17 +490,25 @@ tr.detail > td { padding: 0; border-top: 0; }
         width: 30px; height: 30px; image-rendering: pixelated; }
 .recs .hand, .rec .hand, #tip .hand { width: 22px; height: 22px;
         right: -5px; bottom: -4px; }
-/* Its partner in the other corner: which contest the record is in. */
-.contest { position: absolute; left: -6px; bottom: -5px;
-           min-width: 19px; height: 19px; padding: 0 3px; box-sizing: border-box;
-           display: inline-flex; align-items: center; justify-content: center;
-           border-radius: 5px; border: 2px solid #10171a;
-           font-size: 13px; font-weight: 700; line-height: 1; color: #fff; }
-.contest.standard { background: var(--gold); color: #1b2223; }
-.contest.all { background: var(--purple); font-size: 16px; }
-button.sumrec .contest { min-width: 14px; height: 14px; font-size: 10px;
-                         border-width: 1px; left: -4px; bottom: -3px; }
-button.sumrec .contest.all { font-size: 12px; }
+/* Its partner in the other corner: which contest the record is in. Drawn
+   the way the extractor draws the hand -- a dark disc, a coloured ring, a
+   thin dark edge outside it -- so the two read as one family. Sized in
+   --cs so every place a record appears scales it with one number. */
+.contest { --cs: 30px; position: absolute; left: -7px; bottom: -5px;
+           width: var(--cs); height: var(--cs); }
+.recs .contest, .rec .contest, #tip .contest { --cs: 22px; left: -5px; bottom: -4px; }
+button.sumrec .contest { --cs: 14px; left: -4px; bottom: -3px; }
+.cseal { position: absolute; inset: 0; box-sizing: border-box;
+         display: flex; align-items: center; justify-content: center;
+         border-radius: 50%; background: rgb(32 40 42 / .92);
+         border: calc(var(--cs) * .08) solid var(--ring);
+         box-shadow: 0 0 0 1px #12171a;
+         font-weight: 700; line-height: 1; color: var(--ring); }
+.cseal.standard { --ring: var(--gold); font-size: calc(var(--cs) * .62); }
+.cseal.all { --ring: #b08fd0; font-size: calc(var(--cs) * .78);
+             padding-bottom: calc(var(--cs) * .06); }
+/* Both: the 8 in front, the ∞ behind it, up and to the left. */
+.contest.both .cseal.all { transform: translate(-42%, -42%); }
 .recs { display: flex; align-items: flex-start; gap: 9px; }
 .recscell { white-space: nowrap; }
 .more { color: var(--ink-mute); font-size: 13px; cursor: help;

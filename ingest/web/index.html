@@ -638,15 +638,21 @@ async function openRun(id) {
   const recs = (d.records || []).map(rec => {
     const [, name, what] = RECORD_KIND[rec.kind] || ["sc-other", x => x, ""];
     const cls = recCls(rec), f = recFmt(rec);
-    const beat = rec.prev_txt === null || rec.prev_txt === undefined
+    const beatOne = (txt, deck) => txt === null || txt === undefined
       ? `<span class="muted">first of its kind</span>`
-      : `beat <b>${f(rec.prev_txt)}</b>` +
-        (rec.prev_deck ? ` <span class="muted">· ${esc(rec.prev_deck)}</span>` : "");
+      : `beat <b>${f(txt)}</b>` +
+        (deck ? ` <span class="muted">· ${esc(deck)}</span>` : "");
+    // A record held in both contests displaced a holder in each. Said once
+    // when it was the same one, which it usually is.
+    const beat = rec.contest === "both" && rec.prev_all_txt !== rec.prev_txt
+      ? `${beatOne(rec.prev_txt, rec.prev_deck)} <span class="muted">(standard)</span>
+         · ${beatOne(rec.prev_all_txt, rec.prev_all_deck)} <span class="muted">(all)</span>`
+      : beatOne(rec.prev_txt, rec.prev_deck);
     return `<div class="rec${rec.contest === "all" ? " rec-all" : ""}">
       ${recordArt(rec, 44)}
       <div class="recmain">
         <div class="recttl">${esc(name(rec.subject))}</div>
-        <div class="recsub">${esc(what)} · ${rec.contest === "all" ? "all" : "standard"}</div>
+        <div class="recsub">${esc(what)} · ${contestWord(rec)}</div>
       </div>
       <div class="recval ${cls}">${recPre(rec)}${f(rec.value_txt)}</div>
       <div class="recbeat">${beat}</div>
